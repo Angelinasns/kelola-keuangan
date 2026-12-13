@@ -56,7 +56,7 @@
            box-shadow:0 6px 18px rgba(124,92,255,.3)}
   .primary:hover{filter:brightness(1.12)}
   .primary:active{transform:scale(.98)}
-  .ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);display:flex;align-items:center;gap:6px}
   .ghost:hover{border-color:var(--acc)}
   .ghost.danger{color:#ff6b6b;border-color:rgba(239,68,68,.35)}
   .ghost.danger:hover{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.6)}
@@ -101,7 +101,6 @@
   .cat-card:hover{transform:translateY(-3px);border-color:rgba(124,92,255,.6);
                   box-shadow:0 12px 28px rgba(0,0,0,.45)}
   
-  /* Modifikasi untuk Emoji / Gambar Kategori */
   .cat-emoji{
     width:46px;height:46px;flex:0 0 46px;border-radius:13px;display:grid;place-items:center;
     font-size:22px;background:var(--card2);border:1px solid var(--line);
@@ -118,8 +117,13 @@
   .cat-name{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cat-count{font-size:12.5px;color:var(--muted);margin-top:3px}
   
-  .icon-btn{background:transparent;border:none;color:var(--muted);font-size:15px;padding:7px;
-            border-radius:9px;line-height:1;opacity:.55;transition:0.15s}
+  /* Tombol Ikon (SVG) */
+  .icon-btn{
+    background:transparent;border:none;color:var(--muted);
+    padding:8px;border-radius:9px;line-height:1;opacity:.55;transition:0.15s;
+    display:grid;place-items:center;
+  }
+  .icon-btn svg{width:16px;height:16px;}
   .icon-btn:hover{opacity:1;background:rgba(124,92,255,.15);color:var(--acc)}
   .icon-btn.del-btn:hover{background:rgba(239,68,68,.15);color:#ff6b6b}
 
@@ -165,11 +169,16 @@
       </div>
     </div>
     <div class="actions">
-      <button class="ghost" id="btnExport" title="Simpan backup data ke file">⬇ Backup</button>
-      <button class="ghost" id="btnImport" title="Pulihkan dari file backup">⬆ Restore</button>
+      <button class="ghost" id="btnExport" title="Simpan backup data ke file">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Backup
+      </button>
+      <button class="ghost" id="btnImport" title="Pulihkan dari file backup">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        Restore
+      </button>
       <input type="file" id="fileInput" accept="application/json" hidden />
       
-      <!-- Input tersembunyi untuk Logo Utama & Ikon Kategori -->
       <input type="file" id="logoInput" accept="image/*" hidden />
       <input type="file" id="catImageInput" accept="image/*" hidden />
     </div>
@@ -182,7 +191,7 @@
     <section class="card">
       <h2>Tambah Kategori</h2>
       <form id="catForm" class="row">
-        <input id="catEmoji" class="emoji-input" value="📁" maxlength="8" aria-label="Ikon" title="Ikon emoji awal (bisa diganti gambar nanti)" />
+        <input id="catEmoji" class="emoji-input" value="📁" maxlength="8" aria-label="Ikon" title="Ikon emoji awal" />
         <input id="catName" class="grow" placeholder="Misal: Marvel, Anime, Film Indonesia…" required />
         <button type="submit" class="primary">+ Tambah</button>
       </form>
@@ -199,7 +208,10 @@
     <div class="detail-head">
       <h2 id="detailTitle">—</h2>
       <div class="detail-actions">
-        <button class="ghost" id="btnEditCatName" title="Ubah nama kategori">✏️ Edit Nama</button>
+        <button class="ghost" id="btnEditCatName" title="Ubah nama kategori">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+          Edit Nama
+        </button>
         <button class="ghost danger" id="btnDeleteCat">Hapus Kategori</button>
       </div>
     </div>
@@ -264,7 +276,7 @@ function esc(s){
 }
 
 /* =========================================================
-   FUNGSI RESIZE GAMBAR (Dipakai untuk Logo & Ikon)
+   FUNGSI RESIZE GAMBAR
    ========================================================= */
 function fileToResizedDataURL(file, size = 160){
   return new Promise((resolve, reject) => {
@@ -402,7 +414,9 @@ function renderHome(){
           <div class="cat-name">${esc(c.name)}</div>
           <div class="cat-count">${c.items.length} judul</div>
         </div>
-        <button class="icon-btn del-cat del-btn" data-id="${c.id}" title="Hapus kategori">🗑</button>
+        <button class="icon-btn del-cat del-btn" data-id="${c.id}" title="Hapus kategori">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        </button>
       </div>
     `;
   }).join('');
@@ -451,8 +465,14 @@ function renderDetail(){
           <div class="item-meta">${stars} <span>·</span> <span>${date}</span></div>
         </div>
         <div class="item-actions">
-          <button class="icon-btn edit-item" data-id="${i.id}" title="Edit judul">✏️</button>
-          <button class="icon-btn del-item del-btn" data-id="${i.id}" title="Hapus judul">🗑</button>
+          <!-- Tombol Edit (Pensil) -->
+          <button class="icon-btn edit-item" data-id="${i.id}" title="Edit judul">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+          </button>
+          <!-- Tombol Hapus (Sampah) -->
+          <button class="icon-btn del-item del-btn" data-id="${i.id}" title="Hapus judul">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </button>
         </div>
       </li>`;
   }).join('');
@@ -530,27 +550,23 @@ function addItem(title, note, rating){
   renderDetail();
 }
 
-// FUNGSI BARU: Edit Judul Film
+// FUNGSI EDIT FILM
 function editItem(id){
   const c = state.categories.find(x => x.id === currentCat);
   if(!c) return;
   const item = c.items.find(i => i.id === id);
   if(!item) return;
 
-  // Prompt Edit Judul
   const newTitle = prompt("Ubah Judul:", item.title);
-  if(newTitle === null) return; // Batal diklik
+  if(newTitle === null) return; 
   if(!newTitle.trim()) return alert("Judul tidak boleh kosong!");
 
-  // Prompt Edit Catatan
   const newNote = prompt("Ubah Catatan (Kosongkan jika tidak ada):", item.note || "");
-  if(newNote === null) return; // Batal diklik
+  if(newNote === null) return; 
 
-  // Prompt Edit Rating
   const newRating = prompt("Ubah Rating (0-5):", item.rating || 0);
-  if(newRating === null) return; // Batal diklik
+  if(newRating === null) return; 
 
-  // Simpan Perubahan
   item.title = newTitle.trim();
   item.note = newNote.trim();
   item.rating = Math.min(5, Math.max(0, Number(newRating) || 0));
@@ -570,7 +586,6 @@ function deleteItem(id){
 /* =========================================================
    EVENT LISTENERS
    ========================================================= */
-// --- Form kategori
 $('#catForm').addEventListener('submit', (e) => {
   e.preventDefault();
   addCategory($('#catName').value, $('#catEmoji').value);
@@ -579,7 +594,6 @@ $('#catForm').addEventListener('submit', (e) => {
   $('#catName').focus();
 });
 
-// --- Grid kategori
 $('#catGrid').addEventListener('click', (e) => {
   const del = e.target.closest('.del-cat');
   if(del){ e.stopPropagation(); deleteCategory(del.dataset.id); return; }
@@ -596,7 +610,6 @@ $('#catGrid').addEventListener('click', (e) => {
   if(card) openCategory(card.dataset.id);
 });
 
-// --- Klik Kanan pada Ikon Kategori (Reset Gambar)
 $('#catGrid').addEventListener('contextmenu', (e) => {
   const emojiDiv = e.target.closest('.cat-emoji');
   if(!emojiDiv) return;
@@ -612,7 +625,6 @@ $('#catGrid').addEventListener('contextmenu', (e) => {
   }
 });
 
-// --- Form judul
 $('#itemForm').addEventListener('submit', (e) => {
   e.preventDefault();
   addItem($('#itemTitle').value, $('#itemNote').value, $('#itemRating').value);
@@ -622,23 +634,18 @@ $('#itemForm').addEventListener('submit', (e) => {
   $('#itemTitle').focus();
 });
 
-// --- Aksi List Judul (Edit & Hapus)
 $('#itemList').addEventListener('click', (e) => {
-  // Jika klik tombol Edit
   const edit = e.target.closest('.edit-item');
   if(edit){ editItem(edit.dataset.id); return; }
 
-  // Jika klik tombol Hapus
   const del = e.target.closest('.del-item');
   if(del) deleteItem(del.dataset.id);
 });
 
-// --- Tombol Kembali & Edit Kategori
 $('#btnBack').addEventListener('click', closeDetail);
 
 $('#btnDeleteCat').addEventListener('click', () => deleteCategory(currentCat));
 
-// FUNGSI BARU: Edit Nama Kategori
 $('#btnEditCatName').addEventListener('click', () => {
   const c = state.categories.find(x => x.id === currentCat);
   if(!c) return;
@@ -648,14 +655,12 @@ $('#btnEditCatName').addEventListener('click', () => {
 
   c.name = newName.trim();
   save();
-  renderDetail(); // Render ulang detail
-  renderHome();   // Render ulang halaman utama
+  renderDetail();
+  renderHome();
 });
 
-// --- Pencarian
 $('#search').addEventListener('input', renderDetail);
 
-// --- Preset kategori
 const PRESETS = [
   { name:'Marvel',          emoji:'🦸' },
   { name:'DC',              emoji:'🦇' },
@@ -676,9 +681,6 @@ $('#presetChips').addEventListener('click', (e) => {
   if(chip) addCategory(chip.dataset.name, chip.dataset.emoji);
 });
 
-/* =========================================================
-   BACKUP & RESTORE
-   ========================================================= */
 $('#btnExport').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
   const url = URL.createObjectURL(blob);
@@ -717,9 +719,6 @@ $('#fileInput').addEventListener('change', (e) => {
   e.target.value = '';
 });
 
-/* =========================================================
-   START
-   ========================================================= */
 renderLogo();
 renderHome();
 </script>
