@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0b0b12" />
+<title>WatchVault — Koleksi Tontonan & Bacaan</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#0b0b12; --card:#15151f; --card2:#1c1c2b; --line:#2a2a3d;
+    --txt:#ececf5; --muted:#8b8ba6;
+    --acc:#7c5cff; --acc2:#ff4d8d;
+  }
+  body{
+    margin:0; padding:22px 16px 70px;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--txt); min-height:100vh;
+    background:
+      radial-gradient(1000px 500px at 8% -12%, rgba(124,92,255,.35), transparent 60%),
+      radial-gradient(800px 450px at 100% 0%, rgba(255,77,141,.22), transparent 55%),
+      var(--bg);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  [hidden]{display:none!important}
+
+  /* ---------- Topbar ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+    font-size:22px;overflow:hidden;position:relative;cursor:pointer;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));
+    box-shadow:0 8px 24px rgba(124,92,255,.35);
+    transition:transform .15s, box-shadow .15s;
+  }
+  .logo:hover{transform:scale(1.06); box-shadow:0 10px 28px rgba(124,92,255,.55)}
+  .logo img{width:100%;height:100%;object-fit:cover;display:block}
+  .logo::after{
+    content:"✎"; position:absolute; inset:0; display:grid; place-items:center;
+    background:rgba(0,0,0,.55); color:#fff; font-size:16px;
+    opacity:0; transition:opacity .15s; pointer-events:none;
+  }
+  .logo:hover::after{opacity:1}
+  .logo.has-logo{background:#0b0b12;border:1px solid var(--line)}
+
+  h1{font-size:20px;margin:0;letter-spacing:-.3px}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+  .actions{display:flex;gap:8px}
+
+  /* ---------- Buttons ---------- */
+  button{font:inherit;cursor:pointer;border:none;border-radius:11px;padding:10px 16px;transition:.15s}
+  .primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:600;
+           box-shadow:0 6px 18px rgba(124,92,255,.3)}
+  .primary:hover{filter:brightness(1.12)}
+  .primary:active{transform:scale(.98)}
+  .ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .ghost:hover{border-color:var(--acc)}
+  .ghost.danger{color:#ff6b6b;border-color:rgba(239,68,68,.35)}
+  .ghost.danger:hover{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.6)}
+
+  /* ---------- Inputs ---------- */
+  input,select{
+    background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    border-radius:11px;padding:11px 14px;font:inherit;outline:none;width:100%;
+  }
+  input::placeholder{color:#5f5f7a}
+  input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+  select{max-width:160px;cursor:pointer}
+  .emoji-input{width:64px;flex:0 0 64px;text-align:center;font-size:18px;padding:11px 4px}
+
+  /* ---------- Stats ---------- */
+  .stats{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:12px 22px;display:flex;flex-direction:column;min-width:112px}
+  .stat span{font-size:22px;font-weight:700;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat small{color:var(--muted);font-size:12px;margin-top:2px}
+
+  /* ---------- Card ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:20px}
+  .card h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;
+           color:var(--muted);font-weight:600}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row .grow{flex:1;min-width:170px}
+  .stack{display:flex;flex-direction:column;gap:10px}
+
+  /* ---------- Chips ---------- */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .chip{background:var(--card2);border:1px solid var(--line);color:var(--muted);
+        border-radius:999px;padding:6px 13px;font-size:13px}
+  .chip:hover{color:var(--txt);border-color:var(--acc)}
+
+  /* ---------- Category grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .cat-card{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);
+            border-radius:16px;padding:15px;cursor:pointer;transition:.18s}
+  .cat-card:hover{transform:translateY(-3px);border-color:rgba(124,92,255,.6);
+                  box-shadow:0 12px 28px rgba(0,0,0,.45)}
+  
+  /* Modifikasi untuk Emoji / Gambar Kategori */
+  .cat-emoji{
+    width:46px;height:46px;flex:0 0 46px;border-radius:13px;display:grid;place-items:center;
+    font-size:22px;background:var(--card2);border:1px solid var(--line);
+    overflow:hidden;position:relative;cursor:pointer;transition:opacity .15s;
+  }
+  .cat-emoji:hover{opacity:0.8;}
+  .cat-emoji:hover::after{
+    content:"✎"; position:absolute; inset:0; display:grid; place-items:center;
+    background:rgba(0,0,0,.5); color:#fff; font-size:14px;
+  }
+  .cat-emoji img{width:100%;height:100%;object-fit:cover;display:block;}
+  
+  .cat-body{flex:1;min-width:0}
+  .cat-name{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat-count{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .icon-btn{background:transparent;border:none;color:var(--muted);font-size:15px;padding:7px;
+            border-radius:9px;line-height:1;opacity:.55}
+  .icon-btn:hover{opacity:1;background:rgba(239,68,68,.15);color:#ff6b6b}
+
+  .empty{grid-column:1/-1;text-align:center;padding:42px 20px;color:var(--muted);
+         background:var(--card);border:1px dashed var(--line);border-radius:16px;line-height:1.8}
+
+  /* ---------- Detail ---------- */
+  .back{background:transparent;color:var(--muted);padding:6px 0;margin-bottom:10px;font-size:14px}
+  .back:hover{color:var(--txt)}
+  .detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+               margin-bottom:16px;flex-wrap:wrap}
+  .detail-head h2{margin:0;font-size:22px;letter-spacing:-.3px}
+
+  .list{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;align-items:flex-start;gap:12px;background:var(--card);
+        border:1px solid var(--line);border-radius:14px;padding:14px 16px;transition:.15s}
+  .item:hover{border-color:rgba(124,92,255,.4)}
+  .item-main{flex:1;min-width:0}
+  .item-title{font-weight:600;font-size:15px;word-break:break-word}
+  .item-note{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-word}
+  .item-meta{font-size:12px;color:var(--muted);margin-top:7px;display:flex;gap:8px;
+             align-items:center;flex-wrap:wrap}
+  .stars{color:#ffc93c;letter-spacing:1.5px}
+
+  @media (max-width:520px){
+    .actions .ghost{padding:9px 12px;font-size:13px}
+    .stat{min-width:0;flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== HEADER ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" id="logo" title="Klik untuk ganti logo · Klik kanan untuk reset">🎬</div>
+      <div>
+        <h1>WatchVault</h1>
+        <p>Koleksi film, anime & bacaan yang sudah kutamatkan</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="btnExport" title="Simpan backup data ke file">⬇ Backup</button>
+      <button class="ghost" id="btnImport" title="Pulihkan dari file backup">⬆ Restore</button>
+      <input type="file" id="fileInput" accept="application/json" hidden />
+      
+      <!-- Input tersembunyi untuk Logo Utama & Ikon Kategori -->
+      <input type="file" id="logoInput" accept="image/*" hidden />
+      <input type="file" id="catImageInput" accept="image/*" hidden />
+    </div>
+  </header>
+
+  <!-- ===== HALAMAN UTAMA ===== -->
+  <main id="homeView">
+    <section class="stats" id="stats"></section>
+
+    <section class="card">
+      <h2>Tambah Kategori</h2>
+      <form id="catForm" class="row">
+        <input id="catEmoji" class="emoji-input" value="📁" maxlength="8" aria-label="Ikon" title="Ikon emoji awal (bisa diganti gambar nanti)" />
+        <input id="catName" class="grow" placeholder="Misal: Marvel, Anime, Film Indonesia…" required />
+        <button type="submit" class="primary">+ Tambah</button>
+      </form>
+      <div class="chips" id="presetChips"></div>
+    </section>
+
+    <section class="grid" id="catGrid"></section>
+  </main>
+
+  <!-- ===== HALAMAN DETAIL KATEGORI ===== -->
+  <main id="detailView" hidden>
+    <button class="back" id="btnBack">← Kembali ke semua kategori</button>
+
+    <div class="detail-head">
+      <h2 id="detailTitle">—</h2>
+      <button class="ghost danger" id="btnDeleteCat">Hapus Kategori</button>
+    </div>
+
+    <section class="card">
+      <h2>Tambah Judul</h2>
+      <form id="itemForm" class="stack">
+        <input id="itemTitle" placeholder="Judul film / anime / buku…" required autocomplete="off" />
+        <div class="row">
+          <select id="itemRating">
+            <option value="0">Tanpa rating</option>
+            <option value="1">★ 1</option>
+            <option value="2">★ 2</option>
+            <option value="3">★ 3</option>
+            <option value="4">★ 4</option>
+            <option value="5">★ 5</option>
+          </select>
+          <input id="itemNote" class="grow" placeholder="Catatan (opsional): mis. 'ep 1–12', 'bagus banget'" />
+          <button type="submit" class="primary">+ Tambah</button>
+        </div>
+      </form>
+    </section>
+
+    <input id="search" placeholder="🔍 Cari judul di kategori ini…" autocomplete="off" />
+    <ul class="list" id="itemList"></ul>
+  </main>
+
+</div>
+
+<script>
+/* =========================================================
+   DATA & PENYIMPANAN
+   ========================================================= */
+const KEY = 'watchvault.v1';
+const $ = (s) => document.querySelector(s);
+
+let state = load();
+let currentCat = null;
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(d && Array.isArray(d.categories)) return d;
+    }
+  }catch(e){ console.warn('Gagal memuat data', e); }
+  return { categories: [] };
+}
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ alert('Gagal menyimpan data (storage penuh?). Coba pakai gambar yang lebih kecil.'); }
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+
+/* =========================================================
+   FUNGSI RESIZE GAMBAR (Dipakai untuk Logo & Ikon)
+   ========================================================= */
+function fileToResizedDataURL(file, size = 160){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // Crop tengah (object-fit: cover)
+        const ratio = Math.max(size / img.width, size / img.height);
+        const w = img.width * ratio;
+        const h = img.height * ratio;
+        const x = (size - w) / 2;
+        const y = (size - h) / 2;
+        ctx.drawImage(img, x, y, w, h);
+
+        let out = canvas.toDataURL('image/webp', 0.85);
+        if(out.indexOf('data:image/webp') !== 0){
+          out = canvas.toDataURL('image/jpeg', 0.85);
+        }
+        resolve(out);
+      };
+      img.onerror = () => reject(new Error('Gagal membaca gambar.'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/* =========================================================
+   LOGO UTAMA
+   ========================================================= */
+function renderLogo(){
+  const el = $('#logo');
+  if(state.logo){
+    el.innerHTML = `<img src="${state.logo}" alt="Logo" />`;
+    el.classList.add('has-logo');
+  } else {
+    el.textContent = '🎬';
+    el.classList.remove('has-logo');
+  }
+}
+
+$('#logo').addEventListener('click', () => $('#logoInput').click());
+
+$('#logoInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if(!file || !file.type.startsWith('image/')) return alert('Pilih file gambar ya!');
+  try{
+    const dataUrl = await fileToResizedDataURL(file, 160);
+    state.logo = dataUrl;
+    save();
+    renderLogo();
+  }catch(err){ alert('Gagal memproses gambar: ' + err.message); }
+  finally{ e.target.value = ''; }
+});
+
+$('#logo').addEventListener('contextmenu', (e) => {
+  if(!state.logo) return;
+  e.preventDefault();
+  if(confirm('Hapus logo kustom dan kembali ke emoji 🎬?')){
+    delete state.logo;
+    save();
+    renderLogo();
+  }
+});
+
+/* =========================================================
+   IKON KATEGORI (BARU)
+   ========================================================= */
+let targetCatId = null; // Menyimpan ID kategori yang sedang diedit ikonnya
+
+$('#catImageInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if(!file || !targetCatId) return;
+  
+  if(!file.type.startsWith('image/')) {
+    alert('Pilih file gambar ya!');
+    e.target.value = '';
+    return;
+  }
+
+  try{
+    // Perkecil jadi 160x160
+    const dataUrl = await fileToResizedDataURL(file, 160);
+    const cat = state.categories.find(c => c.id === targetCatId);
+    if(cat){
+      cat.image = dataUrl;
+      save();
+      renderHome();
+    }
+  }catch(err){
+    alert('Gagal memproses gambar: ' + err.message);
+  }finally{
+    e.target.value = '';
+    targetCatId = null;
+  }
+});
+
+/* =========================================================
+   RENDER HALAMAN UTAMA
+   ========================================================= */
+function renderHome(){
+  const cats = state.categories;
+  const totalItems = cats.reduce((n, c) => n + c.items.length, 0);
+
+  $('#stats').innerHTML = `
+    <div class="stat"><span>${cats.length}</span><small>Kategori</small></div>
+    <div class="stat"><span>${totalItems}</span><small>Total Judul</small></div>
+  `;
+
+  const grid = $('#catGrid');
+  if(!cats.length){
+    grid.innerHTML = `
+      <div class="empty">
+        Belum ada kategori nih 👆<br>
+        <small>Tambahkan satu di atas — atau klik salah satu contoh di bawah kolom input.</small>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = cats.map(c => {
+    // Cek apakah ada gambar kustom, jika tidak pakai emoji
+    const iconHTML = c.image 
+      ? `<img src="${c.image}" alt="Ikon" />` 
+      : esc(c.emoji || '📁');
+
+    return `
+      <div class="cat-card" data-id="${c.id}">
+        <div class="cat-emoji" data-id="${c.id}" title="Klik untuk ganti gambar ikon · Klik kanan untuk reset">
+          ${iconHTML}
+        </div>
+        <div class="cat-body">
+          <div class="cat-name">${esc(c.name)}</div>
+          <div class="cat-count">${c.items.length} judul</div>
+        </div>
+        <button class="icon-btn del-cat" data-id="${c.id}" title="Hapus kategori">🗑</button>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================
+   RENDER HALAMAN DETAIL
+   ========================================================= */
+function renderDetail(){
+  const c = state.categories.find(x => x.id === currentCat);
+  if(!c){ closeDetail(); return; }
+
+  $('#detailTitle').textContent = `${c.emoji || '📁'} ${c.name}`;
+
+  const q = $('#search').value.trim().toLowerCase();
+  const items = c.items.filter(i =>
+    !q ||
+    i.title.toLowerCase().includes(q) ||
+    (i.note || '').toLowerCase().includes(q)
+  );
+
+  const list = $('#itemList');
+
+  if(!items.length){
+    list.innerHTML = `
+      <li class="empty">
+        ${c.items.length ? 'Tidak ada judul yang cocok dengan pencarian.' :
+          'Belum ada judul di kategori ini.<br><small>Tambahkan lewat form di atas ☝️</small>'}
+      </li>`;
+    return;
+  }
+
+  list.innerHTML = items.map(i => {
+    const r = Number(i.rating) || 0;
+    const stars = r > 0
+      ? `<span class="stars">${'★'.repeat(r)}${'☆'.repeat(5 - r)}</span>`
+      : `<span>Belum dinilai</span>`;
+    const date = new Date(i.createdAt).toLocaleDateString('id-ID',
+      { day:'numeric', month:'short', year:'numeric' });
+
+    return `
+      <li class="item">
+        <div class="item-main">
+          <div class="item-title">${esc(i.title)}</div>
+          ${i.note ? `<div class="item-note">${esc(i.note)}</div>` : ''}
+          <div class="item-meta">${stars} <span>·</span> <span>${date}</span></div>
+        </div>
+        <button class="icon-btn del-item" data-id="${i.id}" title="Hapus judul">🗑</button>
+      </li>`;
+  }).join('');
+}
+
+/* =========================================================
+   NAVIGASI
+   ========================================================= */
+function openCategory(id){
+  currentCat = id;
+  $('#search').value = '';
+  $('#homeView').hidden = true;
+  $('#detailView').hidden = false;
+  renderDetail();
+  window.scrollTo(0, 0);
+}
+
+function closeDetail(){
+  currentCat = null;
+  $('#detailView').hidden = true;
+  $('#homeView').hidden = false;
+  renderHome();
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   AKSI: KATEGORI
+   ========================================================= */
+function addCategory(name, emoji){
+  name = name.trim();
+  if(!name) return;
+
+  const dup = state.categories.some(c => c.name.toLowerCase() === name.toLowerCase());
+  if(dup){ alert(`Kategori "${name}" sudah ada.`); return; }
+
+  state.categories.push({
+    id: uid(),
+    name,
+    emoji: (emoji || '📁').trim() || '📁',
+    items: []
+  });
+  save();
+  renderHome();
+}
+
+function deleteCategory(id){
+  const c = state.categories.find(x => x.id === id);
+  if(!c) return;
+  if(!confirm(`Hapus kategori "${c.name}" beserta ${c.items.length} judul di dalamnya?`)) return;
+
+  state.categories = state.categories.filter(x => x.id !== id);
+  save();
+  if(currentCat === id) closeDetail();
+  else renderHome();
+}
+
+/* =========================================================
+   AKSI: JUDUL
+   ========================================================= */
+function addItem(title, note, rating){
+  const c = state.categories.find(x => x.id === currentCat);
+  if(!c) return;
+
+  title = title.trim();
+  if(!title) return;
+
+  c.items.unshift({
+    id: uid(),
+    title,
+    note: (note || '').trim(),
+    rating: Number(rating) || 0,
+    createdAt: Date.now()
+  });
+  save();
+  renderDetail();
+}
+
+function deleteItem(id){
+  const c = state.categories.find(x => x.id === currentCat);
+  if(!c) return;
+  c.items = c.items.filter(i => i.id !== id);
+  save();
+  renderDetail();
+}
+
+/* =========================================================
+   EVENT LISTENERS
+   ========================================================= */
+// --- Form kategori
+$('#catForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  addCategory($('#catName').value, $('#catEmoji').value);
+  $('#catName').value = '';
+  $('#catEmoji').value = '📁';
+  $('#catName').focus();
+});
+
+// --- Grid kategori (Klik kartu, Hapus kategori, atau Ganti Ikon)
+$('#catGrid').addEventListener('click', (e) => {
+  // 1. Jika yang diklik adalah tombol hapus
+  const del = e.target.closest('.del-cat');
+  if(del){ e.stopPropagation(); deleteCategory(del.dataset.id); return; }
+
+  // 2. Jika yang diklik adalah ikon emoji/gambar
+  const emojiDiv = e.target.closest('.cat-emoji');
+  if(emojiDiv){ 
+    e.stopPropagation(); // Cegah agar tidak membuka kategori
+    targetCatId = emojiDiv.dataset.id; // Simpan ID target
+    $('#catImageInput').click(); // Buka galeri
+    return; 
+  }
+
+  // 3. Jika yang diklik adalah area kartu (buka detail)
+  const card = e.target.closest('.cat-card');
+  if(card) openCategory(card.dataset.id);
+});
+
+// --- Klik Kanan pada Ikon Kategori (Reset Gambar)
+$('#catGrid').addEventListener('contextmenu', (e) => {
+  const emojiDiv = e.target.closest('.cat-emoji');
+  if(!emojiDiv) return;
+
+  const cat = state.categories.find(c => c.id === emojiDiv.dataset.id);
+  if(!cat || !cat.image) return; // Jika belum ada gambar, abaikan
+
+  e.preventDefault();
+  if(confirm(`Hapus gambar kustom kategori "${cat.name}" dan kembali ke emoji?`)){
+    delete cat.image;
+    save();
+    renderHome();
+  }
+});
+
+// --- Form judul
+$('#itemForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  addItem($('#itemTitle').value, $('#itemNote').value, $('#itemRating').value);
+  $('#itemTitle').value = '';
+  $('#itemNote').value = '';
+  $('#itemRating').value = '0';
+  $('#itemTitle').focus();
+});
+
+// --- Hapus judul
+$('#itemList').addEventListener('click', (e) => {
+  const del = e.target.closest('.del-item');
+  if(del) deleteItem(del.dataset.id);
+});
+
+// --- Tombol kembali & hapus kategori
+$('#btnBack').addEventListener('click', closeDetail);
+$('#btnDeleteCat').addEventListener('click', () => deleteCategory(currentCat));
+
+// --- Pencarian
+$('#search').addEventListener('input', renderDetail);
+
+// --- Preset kategori
+const PRESETS = [
+  { name:'Marvel',          emoji:'🦸' },
+  { name:'DC',              emoji:'🦇' },
+  { name:'Anime',           emoji:'🍥' },
+  { name:'Film Indonesia',  emoji:'🎬' },
+  { name:'Serial TV',       emoji:'📺' },
+  { name:'K-Drama',         emoji:'🇰🇷' },
+  { name:'Buku / Novel',    emoji:'📚' },
+  { name:'Kartun',          emoji:'🎨' }
+];
+
+$('#presetChips').innerHTML = PRESETS
+  .map(p => `<button type="button" class="chip" data-name="${esc(p.name)}" data-emoji="${esc(p.emoji)}">${p.emoji} ${esc(p.name)}</button>`)
+  .join('');
+
+$('#presetChips').addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if(chip) addCategory(chip.dataset.name, chip.dataset.emoji);
+});
+
+/* =========================================================
+   BACKUP & RESTORE
+   ========================================================= */
+$('#btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `watchvault-backup-${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+$('#btnImport').addEventListener('click', () => $('#fileInput').click());
+
+$('#fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data || !Array.isArray(data.categories)) throw new Error('Format tidak valid');
+
+      if(!confirm('Ganti semua data sekarang dengan isi file backup? Data lama akan hilang.')) return;
+
+      state = data;
+      save();
+      renderLogo(); // Pulihkan logo
+      closeDetail();
+      alert('Data berhasil dipulihkan ✅');
+    }catch(err){
+      alert('File tidak valid: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+/* =========================================================
+   START
+   ========================================================= */
+renderLogo();
+renderHome();
+</script>
+</body>
+</html>
