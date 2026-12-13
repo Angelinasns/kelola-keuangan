@@ -117,9 +117,11 @@
   .cat-body{flex:1;min-width:0}
   .cat-name{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cat-count{font-size:12.5px;color:var(--muted);margin-top:3px}
+  
   .icon-btn{background:transparent;border:none;color:var(--muted);font-size:15px;padding:7px;
-            border-radius:9px;line-height:1;opacity:.55}
-  .icon-btn:hover{opacity:1;background:rgba(239,68,68,.15);color:#ff6b6b}
+            border-radius:9px;line-height:1;opacity:.55;transition:0.15s}
+  .icon-btn:hover{opacity:1;background:rgba(124,92,255,.15);color:var(--acc)}
+  .icon-btn.del-btn:hover{background:rgba(239,68,68,.15);color:#ff6b6b}
 
   .empty{grid-column:1/-1;text-align:center;padding:42px 20px;color:var(--muted);
          background:var(--card);border:1px dashed var(--line);border-radius:16px;line-height:1.8}
@@ -130,6 +132,7 @@
   .detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
                margin-bottom:16px;flex-wrap:wrap}
   .detail-head h2{margin:0;font-size:22px;letter-spacing:-.3px}
+  .detail-actions{display:flex;gap:8px}
 
   .list{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:10px}
   .item{display:flex;align-items:flex-start;gap:12px;background:var(--card);
@@ -141,6 +144,7 @@
   .item-meta{font-size:12px;color:var(--muted);margin-top:7px;display:flex;gap:8px;
              align-items:center;flex-wrap:wrap}
   .stars{color:#ffc93c;letter-spacing:1.5px}
+  .item-actions{display:flex;gap:4px;}
 
   @media (max-width:520px){
     .actions .ghost{padding:9px 12px;font-size:13px}
@@ -194,7 +198,10 @@
 
     <div class="detail-head">
       <h2 id="detailTitle">—</h2>
-      <button class="ghost danger" id="btnDeleteCat">Hapus Kategori</button>
+      <div class="detail-actions">
+        <button class="ghost" id="btnEditCatName" title="Ubah nama kategori">✏️ Edit Nama</button>
+        <button class="ghost danger" id="btnDeleteCat">Hapus Kategori</button>
+      </div>
     </div>
 
     <section class="card">
@@ -269,7 +276,6 @@ function fileToResizedDataURL(file, size = 160){
         canvas.width = size; canvas.height = size;
         const ctx = canvas.getContext('2d');
 
-        // Crop tengah (object-fit: cover)
         const ratio = Math.max(size / img.width, size / img.height);
         const w = img.width * ratio;
         const h = img.height * ratio;
@@ -330,9 +336,9 @@ $('#logo').addEventListener('contextmenu', (e) => {
 });
 
 /* =========================================================
-   IKON KATEGORI (BARU)
+   IKON KATEGORI
    ========================================================= */
-let targetCatId = null; // Menyimpan ID kategori yang sedang diedit ikonnya
+let targetCatId = null;
 
 $('#catImageInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];
@@ -345,7 +351,6 @@ $('#catImageInput').addEventListener('change', async (e) => {
   }
 
   try{
-    // Perkecil jadi 160x160
     const dataUrl = await fileToResizedDataURL(file, 160);
     const cat = state.categories.find(c => c.id === targetCatId);
     if(cat){
@@ -384,7 +389,6 @@ function renderHome(){
   }
 
   grid.innerHTML = cats.map(c => {
-    // Cek apakah ada gambar kustom, jika tidak pakai emoji
     const iconHTML = c.image 
       ? `<img src="${c.image}" alt="Ikon" />` 
       : esc(c.emoji || '📁');
@@ -398,7 +402,7 @@ function renderHome(){
           <div class="cat-name">${esc(c.name)}</div>
           <div class="cat-count">${c.items.length} judul</div>
         </div>
-        <button class="icon-btn del-cat" data-id="${c.id}" title="Hapus kategori">🗑</button>
+        <button class="icon-btn del-cat del-btn" data-id="${c.id}" title="Hapus kategori">🗑</button>
       </div>
     `;
   }).join('');
@@ -446,7 +450,10 @@ function renderDetail(){
           ${i.note ? `<div class="item-note">${esc(i.note)}</div>` : ''}
           <div class="item-meta">${stars} <span>·</span> <span>${date}</span></div>
         </div>
-        <button class="icon-btn del-item" data-id="${i.id}" title="Hapus judul">🗑</button>
+        <div class="item-actions">
+          <button class="icon-btn edit-item" data-id="${i.id}" title="Edit judul">✏️</button>
+          <button class="icon-btn del-item del-btn" data-id="${i.id}" title="Hapus judul">🗑</button>
+        </div>
       </li>`;
   }).join('');
 }
@@ -523,6 +530,35 @@ function addItem(title, note, rating){
   renderDetail();
 }
 
+// FUNGSI BARU: Edit Judul Film
+function editItem(id){
+  const c = state.categories.find(x => x.id === currentCat);
+  if(!c) return;
+  const item = c.items.find(i => i.id === id);
+  if(!item) return;
+
+  // Prompt Edit Judul
+  const newTitle = prompt("Ubah Judul:", item.title);
+  if(newTitle === null) return; // Batal diklik
+  if(!newTitle.trim()) return alert("Judul tidak boleh kosong!");
+
+  // Prompt Edit Catatan
+  const newNote = prompt("Ubah Catatan (Kosongkan jika tidak ada):", item.note || "");
+  if(newNote === null) return; // Batal diklik
+
+  // Prompt Edit Rating
+  const newRating = prompt("Ubah Rating (0-5):", item.rating || 0);
+  if(newRating === null) return; // Batal diklik
+
+  // Simpan Perubahan
+  item.title = newTitle.trim();
+  item.note = newNote.trim();
+  item.rating = Math.min(5, Math.max(0, Number(newRating) || 0));
+
+  save();
+  renderDetail();
+}
+
 function deleteItem(id){
   const c = state.categories.find(x => x.id === currentCat);
   if(!c) return;
@@ -543,22 +579,19 @@ $('#catForm').addEventListener('submit', (e) => {
   $('#catName').focus();
 });
 
-// --- Grid kategori (Klik kartu, Hapus kategori, atau Ganti Ikon)
+// --- Grid kategori
 $('#catGrid').addEventListener('click', (e) => {
-  // 1. Jika yang diklik adalah tombol hapus
   const del = e.target.closest('.del-cat');
   if(del){ e.stopPropagation(); deleteCategory(del.dataset.id); return; }
 
-  // 2. Jika yang diklik adalah ikon emoji/gambar
   const emojiDiv = e.target.closest('.cat-emoji');
   if(emojiDiv){ 
-    e.stopPropagation(); // Cegah agar tidak membuka kategori
-    targetCatId = emojiDiv.dataset.id; // Simpan ID target
-    $('#catImageInput').click(); // Buka galeri
+    e.stopPropagation();
+    targetCatId = emojiDiv.dataset.id;
+    $('#catImageInput').click();
     return; 
   }
 
-  // 3. Jika yang diklik adalah area kartu (buka detail)
   const card = e.target.closest('.cat-card');
   if(card) openCategory(card.dataset.id);
 });
@@ -569,7 +602,7 @@ $('#catGrid').addEventListener('contextmenu', (e) => {
   if(!emojiDiv) return;
 
   const cat = state.categories.find(c => c.id === emojiDiv.dataset.id);
-  if(!cat || !cat.image) return; // Jika belum ada gambar, abaikan
+  if(!cat || !cat.image) return; 
 
   e.preventDefault();
   if(confirm(`Hapus gambar kustom kategori "${cat.name}" dan kembali ke emoji?`)){
@@ -589,15 +622,35 @@ $('#itemForm').addEventListener('submit', (e) => {
   $('#itemTitle').focus();
 });
 
-// --- Hapus judul
+// --- Aksi List Judul (Edit & Hapus)
 $('#itemList').addEventListener('click', (e) => {
+  // Jika klik tombol Edit
+  const edit = e.target.closest('.edit-item');
+  if(edit){ editItem(edit.dataset.id); return; }
+
+  // Jika klik tombol Hapus
   const del = e.target.closest('.del-item');
   if(del) deleteItem(del.dataset.id);
 });
 
-// --- Tombol kembali & hapus kategori
+// --- Tombol Kembali & Edit Kategori
 $('#btnBack').addEventListener('click', closeDetail);
+
 $('#btnDeleteCat').addEventListener('click', () => deleteCategory(currentCat));
+
+// FUNGSI BARU: Edit Nama Kategori
+$('#btnEditCatName').addEventListener('click', () => {
+  const c = state.categories.find(x => x.id === currentCat);
+  if(!c) return;
+  
+  const newName = prompt("Ubah Nama Kategori:", c.name);
+  if(newName === null || !newName.trim()) return;
+
+  c.name = newName.trim();
+  save();
+  renderDetail(); // Render ulang detail
+  renderHome();   // Render ulang halaman utama
+});
 
 // --- Pencarian
 $('#search').addEventListener('input', renderDetail);
@@ -653,7 +706,7 @@ $('#fileInput').addEventListener('change', (e) => {
 
       state = data;
       save();
-      renderLogo(); // Pulihkan logo
+      renderLogo();
       closeDetail();
       alert('Data berhasil dipulihkan ✅');
     }catch(err){
