@@ -145,10 +145,16 @@
   .item-main{flex:1;min-width:0}
   .item-title{font-weight:600;font-size:15px;word-break:break-word}
   .item-note{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-word}
-  .item-meta{font-size:12px;color:var(--muted);margin-top:7px;display:flex;gap:8px;
+  .item-meta{font-size:12px;color:var(--muted);margin-top:8px;display:flex;gap:8px;
              align-items:center;flex-wrap:wrap}
   .stars{color:#ffc93c;letter-spacing:1.5px}
   .item-actions{display:flex;gap:4px;}
+
+  /* Label Status */
+  .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+  .badge-watched { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+  .badge-ongoing { background: rgba(234,179,8,0.15); color: #facc15; border: 1px solid rgba(234,179,8,0.3); }
+  .badge-plan { background: rgba(156,163,175,0.15); color: #9ca3af; border: 1px solid rgba(156,163,175,0.3); }
 
   @media (max-width:520px){
     .actions .ghost{padding:9px 12px;font-size:13px}
@@ -220,7 +226,16 @@
       <h2>Tambah Judul</h2>
       <form id="itemForm" class="stack">
         <input id="itemTitle" placeholder="Judul film / anime / buku…" required autocomplete="off" />
+        
         <div class="row">
+          <!-- Dropdown Status Baru -->
+          <select id="itemStatus" style="max-width: 180px;">
+            <option value="watched">✅ Sudah Ditonton</option>
+            <option value="ongoing">⏳ On Going</option>
+            <option value="plan">📌 Belum Ditonton</option>
+          </select>
+
+          <!-- Dropdown Rating -->
           <select id="itemRating">
             <option value="0">Tanpa rating</option>
             <option value="1">★ 1</option>
@@ -229,6 +244,7 @@
             <option value="4">★ 4</option>
             <option value="5">★ 5</option>
           </select>
+
           <input id="itemNote" class="grow" placeholder="Catatan (opsional): mis. 'ep 1–12', 'bagus banget'" />
           <button type="submit" class="primary">+ Tambah</button>
         </div>
@@ -453,23 +469,32 @@ function renderDetail(){
     const r = Number(i.rating) || 0;
     const stars = r > 0
       ? `<span class="stars">${'★'.repeat(r)}${'☆'.repeat(5 - r)}</span>`
-      : `<span>Belum dinilai</span>`;
+      : `<span>Tanpa rating</span>`;
+      
     const date = new Date(i.createdAt).toLocaleDateString('id-ID',
       { day:'numeric', month:'short', year:'numeric' });
+
+    // Ambil status (jika data lama belum punya status, default ke 'watched')
+    const status = i.status || 'watched';
+    let statusLabel = '';
+    if(status === 'watched') statusLabel = `<span class="badge badge-watched">✅ Sudah Ditonton</span>`;
+    else if(status === 'ongoing') statusLabel = `<span class="badge badge-ongoing">⏳ On Going</span>`;
+    else if(status === 'plan') statusLabel = `<span class="badge badge-plan">📌 Belum Ditonton</span>`;
 
     return `
       <li class="item">
         <div class="item-main">
           <div class="item-title">${esc(i.title)}</div>
           ${i.note ? `<div class="item-note">${esc(i.note)}</div>` : ''}
-          <div class="item-meta">${stars} <span>·</span> <span>${date}</span></div>
+          <div class="item-meta">
+            ${statusLabel}
+            ${stars} <span>·</span> <span>${date}</span>
+          </div>
         </div>
         <div class="item-actions">
-          <!-- Tombol Edit (Pensil) -->
           <button class="icon-btn edit-item" data-id="${i.id}" title="Edit judul">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           </button>
-          <!-- Tombol Hapus (Sampah) -->
           <button class="icon-btn del-item del-btn" data-id="${i.id}" title="Hapus judul">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
           </button>
@@ -532,7 +557,7 @@ function deleteCategory(id){
 /* =========================================================
    AKSI: JUDUL
    ========================================================= */
-function addItem(title, note, rating){
+function addItem(title, note, rating, status){
   const c = state.categories.find(x => x.id === currentCat);
   if(!c) return;
 
@@ -544,6 +569,7 @@ function addItem(title, note, rating){
     title,
     note: (note || '').trim(),
     rating: Number(rating) || 0,
+    status: status || 'watched',
     createdAt: Date.now()
   });
   save();
@@ -557,17 +583,30 @@ function editItem(id){
   const item = c.items.find(i => i.id === id);
   if(!item) return;
 
+  // Edit Judul
   const newTitle = prompt("Ubah Judul:", item.title);
   if(newTitle === null) return; 
   if(!newTitle.trim()) return alert("Judul tidak boleh kosong!");
 
+  // Edit Status (Angka 1, 2, atau 3)
+  let currentStatusNum = item.status === 'ongoing' ? '2' : item.status === 'plan' ? '3' : '1';
+  const statusPrompt = prompt("Pilih Status:\n1 = Sudah Ditonton\n2 = On Going\n3 = Belum Ditonton\n\nKetik angka (1/2/3):", currentStatusNum);
+  if(statusPrompt === null) return;
+  
+  let newStatus = 'watched';
+  if(statusPrompt.trim() === '2') newStatus = 'ongoing';
+  else if(statusPrompt.trim() === '3') newStatus = 'plan';
+
+  // Edit Catatan
   const newNote = prompt("Ubah Catatan (Kosongkan jika tidak ada):", item.note || "");
   if(newNote === null) return; 
 
+  // Edit Rating
   const newRating = prompt("Ubah Rating (0-5):", item.rating || 0);
   if(newRating === null) return; 
 
   item.title = newTitle.trim();
+  item.status = newStatus;
   item.note = newNote.trim();
   item.rating = Math.min(5, Math.max(0, Number(newRating) || 0));
 
@@ -627,10 +666,16 @@ $('#catGrid').addEventListener('contextmenu', (e) => {
 
 $('#itemForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  addItem($('#itemTitle').value, $('#itemNote').value, $('#itemRating').value);
+  addItem(
+    $('#itemTitle').value, 
+    $('#itemNote').value, 
+    $('#itemRating').value,
+    $('#itemStatus').value
+  );
   $('#itemTitle').value = '';
   $('#itemNote').value = '';
   $('#itemRating').value = '0';
+  $('#itemStatus').value = 'watched';
   $('#itemTitle').focus();
 });
 
